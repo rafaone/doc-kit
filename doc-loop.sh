@@ -9,7 +9,8 @@
 #   RESTART_CMD  (e.g. "systemctl --user restart strata") — used if the server goes down
 #   ITEM_TIMEOUT (default 45m)
 #   MAX_STALL    (default 3) — consecutive attempts without progress before giving up
-#   DOC_MODEL    (default strata/qwen3.8-flash-next-iq2_xs) — always passed to opencode
+#   DOC_MODEL    (default strata/qwen3.8-flash-next-iq2_xs) — always passed to opencode;
+#                e.g. DOC_MODEL=strata/inkling-2-mini-sq-20. Only strata/ and lmstudio/ run.
 #   STRATA_LOG   (default none) — path to the Strata log, e.g. /opt/Strata/strata-iq2_xs.log,
 #                when the loop runs on the Strata machine. If set, it must grow during
 #                each session, otherwise the loop stops: opencode did not talk to Strata.

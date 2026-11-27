@@ -16,13 +16,14 @@ that resume where they stopped. In each repository: `docs/dev/` (developer docs)
 
 ## Privacy: the code must only reach the local model
 
-Three layers keep opencode on Strata:
+Layers that keep opencode on local models:
 - `opencode.json` sets `model` and `small_model` to Strata and
   `enabled_providers` to `strata` and `lmstudio` only, so cloud providers
-  (including opencode's free ones) are not available at all.
-- Each agent pins `model: strata/...` in its frontmatter.
-- `doc-loop` always passes `--model` and refuses non-local models. When it runs on
-  the Strata machine, set `STRATA_LOG=/opt/Strata/strata-iq2_xs.log` too: the loop
+  (including opencode's free ones) are not available at all. The agents use
+  whichever local model you pick (Qwen3.8 or Inkling 2 Mini on Strata).
+- `doc-loop` always passes `--model` and refuses non-local models. Pick the model
+  with `DOC_MODEL=strata/inkling-2-mini-sq-20` (default: the Qwen3.8 IQ2_XS).
+  When it runs on the Strata machine, set `STRATA_LOG` to the Strata log too: the loop
   then stops if that log did not grow during a session (off by default, since
   the log is not reachable from another machine).
 

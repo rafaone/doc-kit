@@ -46,6 +46,16 @@
             "input": 57344,
             "output": 8192
           }
+        },
+        "inkling-2-mini-sq-20": {
+          "name": "Inkling 2 Mini SQ-20 (local)",
+          "tool_call": true,
+          "reasoning": true,
+          "limit": {
+            "context": 65536,
+            "input": 57344,
+            "output": 8192
+          }
         }
       }
     }
