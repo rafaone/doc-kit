@@ -46,6 +46,9 @@ as `read`, `draft`, `complete`, `review` and `idle`.
 - Do not make things up: if unsure, write `> TODO: verify <what>`.
 - Do not change source code. Only write inside `docs/`: the docs go in `docs/dev/`, the state in `docs/_doc/dev/`.
 - Write the documentation in English.
+- Commit only when the user asks for it. Then stage only files under `docs/`
+  (never source code, never `loop.log`), write the commit message in English
+  (`docs: <item id> <what was documented>`), and never push.
 
 ## Format of docs/dev/README.md (the last item: the index)
 

@@ -38,6 +38,18 @@ Check what a past session used:
    Or unattended, in another terminal: `doc-loop /path/to/repo`
 4. Follow along: `tail -f docs/_doc/dev/loop.log` and `cat docs/_doc/dev/STATE.md`.
 
+Extra instructions for one session go after the command, e.g.
+`/doc-next after this item, commit the docs in English`. The agents only commit
+when asked, only files under `docs/`, and never push.
+
+In the loop, the same goes through variables:
+
+    DOC_EXTRA="Prefer short tables" doc-loop /path/to/repo   # added to every session
+    DOC_COMMIT=1 doc-loop /path/to/repo                      # one commit per finished item
+
+With `DOC_COMMIT=1` the loop itself commits (not the model): only `docs/`,
+never `loop.log` or source code (even if staged), message `docs(dev): <item id> done by doc-loop`.
+
 If the loop stops with "Stuck on the same item", read `STATE.md`, split the item
 into smaller pieces in `PLAN.md` and run it again.
 

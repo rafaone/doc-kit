@@ -11,6 +11,9 @@
 #   MAX_STALL    (default 3) — consecutive attempts without progress before giving up
 #   DOC_MODEL    (default strata/qwen3.8-flash-next-iq2_xs) — always passed to opencode;
 #                e.g. DOC_MODEL=strata/inkling-2-mini-sq-20. Only strata/ and lmstudio/ run.
+#   DOC_EXTRA    extra instructions added to every session's prompt (e.g. "Prefer short tables")
+#   DOC_COMMIT   1 = after each finished item, the loop commits docs/ (message in English;
+#                never source code, never loop.log, never pushes). Default 0.
 #   NOTES_MAX    (default 4000) — characters; above this, a session first shrinks NOTES.md
 #   STRATA_LOG   (default none) — path to the Strata log, e.g. /opt/Strata/strata-iq2_xs.log,
 #                when the loop runs on the Strata machine. If set, it must grow during
@@ -24,6 +27,8 @@ MAX_STALL="${MAX_STALL:-3}"
 DOC_MODEL="${DOC_MODEL:-strata/qwen3.8-flash-next-iq2_xs}"
 STRATA_LOG="${STRATA_LOG:-none}"
 NOTES_MAX="${NOTES_MAX:-4000}"
+DOC_EXTRA="${DOC_EXTRA:-}"
+DOC_COMMIT="${DOC_COMMIT:-0}"
 
 # Privacy guard: only a local model may receive the code.
 case "$DOC_MODEL" in
@@ -70,6 +75,26 @@ PROMPT="Follow the \"Mandatory cycle\" from your instructions for ONE item.
 Read $STATE_DIR/STATE.md, $STATE_DIR/PLAN.md and $STATE_DIR/NOTES.md first.
 If STATE.md shows an item in progress, continue from the step it names without starting over.
 When the item is done, update PLAN.md, STATE.md and NOTES.md and stop."
+[ -n "$DOC_EXTRA" ] && PROMPT="$PROMPT
+Extra instructions from the user: $DOC_EXTRA"
+[ "$DOC_COMMIT" = 1 ] && PROMPT="$PROMPT
+Do not run git yourself: the loop commits after the item."
+
+ticked() { grep -oE '^- \[x\] [^ ]+' "$PLAN" | cut -d' ' -f3 | sort; }
+commit_docs() {
+  [ "$DOC_COMMIT" = 1 ] || return 0
+  git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo "DOC_COMMIT: not a git repository, skipping" | tee -a "$LOG"; return 0; }
+  ids=$(comm -13 <(echo "$1") <(ticked) | tr '\n' ' ' | sed 's/ $//')
+  git add -- docs
+  git reset -q -- "$STATE_DIR/loop.log" 2>/dev/null
+  git diff --cached --quiet -- docs && return 0
+  scope=dev; [ "$AGENT" = pre-manual ] && scope=manual
+  if git commit -q -m "docs($scope): ${ids:-progress} done by doc-loop" -- docs ":(exclude)$STATE_DIR/loop.log"; then
+    echo "$(date '+%F %T') committed: docs($scope): ${ids:-progress}" | tee -a "$LOG"
+  else
+    echo "$(date '+%F %T') DOC_COMMIT: git commit failed" | tee -a "$LOG"
+  fi
+}
 
 DOCS_DIR=docs/dev; [ "$AGENT" = pre-manual ] && DOCS_DIR=docs/manual
 NOTES_PROMPT="$STATE_DIR/NOTES.md is too long: it is read by every session. Shrink it.
@@ -95,6 +120,7 @@ while pending; do
   fi
   wait_server || { echo "Server did not come back. Stopping." | tee -a "$LOG"; exit 1; }
   before=$(done_count)
+  ticked_before=$(ticked)
   echo "$(date '+%F %T') new session (done: $before)" | tee -a "$LOG"
 
   slog=$(log_size)
@@ -107,6 +133,7 @@ while pending; do
   after=$(done_count)
   if [ "$after" -gt "$before" ]; then
     stall=0
+    commit_docs "$ticked_before"
   else
     stall=$((stall + 1))
     echo "$(date '+%F %T') no progress ($stall/$MAX_STALL)" | tee -a "$LOG"

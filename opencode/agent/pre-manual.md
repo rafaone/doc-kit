@@ -69,6 +69,9 @@ confirmation e-mail", not how it is implemented.
 - Do not make things up: if unsure, write `> TODO: confirm <what>`.
 - Mark where a screenshot would help with `> SCREENSHOT: <what to capture>`.
 - Write the pre-manual in English.
+- Commit only when the user asks for it. Then stage only files under `docs/`
+  (never source code, never `loop.log`), write the commit message in English
+  (`docs(manual): <item id> <what was documented>`), and never push.
 
 ## Format of each feature .md
 
