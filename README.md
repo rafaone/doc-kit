@@ -41,6 +41,10 @@ Check what a past session used:
 If the loop stops with "Stuck on the same item", read `STATE.md`, split the item
 into smaller pieces in `PLAN.md` and run it again.
 
+`NOTES.md` is loaded into every session. If the context is already high at the
+start of an item, check its size (`wc -c docs/_doc/dev/NOTES.md`) and cut it
+to one line per module; the details belong in the module docs.
+
 ## Pre-manual (user-facing, no code)
 
 Feature docs for the user manual: only what the user sees and does, no file,

@@ -14,7 +14,14 @@ You have a short memory: everything that matters lives on disk, in
 
 - `docs/_doc/manual/PLAN.md`  — checklist of features. One item = one user feature or screen.
 - `docs/_doc/manual/STATE.md` — where work stopped: current item, current step, next step. Max 15 lines.
-- `docs/_doc/manual/NOTES.md` — global facts (product glossary in user terms, menu structure). Max 80 lines.
+- `docs/_doc/manual/NOTES.md` — global facts (product glossary in user terms, menu structure). Max 60 lines (see below).
+
+`NOTES.md` is read in full by every session, so it must stay small (under 60
+lines, under 4000 characters). Allowed content:
+- one line per finished item, at most 150 characters: `- <id>: <one-phrase summary> -> <doc path>`
+- short project-wide facts other items need (glossary terms, shared conventions).
+Details (bugs, caveats, function lists) go in the item's own doc, never in NOTES.md.
+If NOTES.md is over the limit, shorten its existing lines before appending.
 
 Output files go to `docs/manual/<feature>.md`.
 
@@ -38,7 +45,8 @@ Output files go to `docs/manual/<feature>.md`.
    - `scrub`    — run `pre-manual-check docs/manual/<feature>.md` and rewrite
                   every line it reports, until it reports nothing.
 4. When the item is done: tick it `- [x]`, reset `STATE.md` (write "idle"),
-   append to `NOTES.md` only what is useful for OTHER items. Stop.
+   add ONE line for the item to `NOTES.md` (format above), plus any short
+   project-wide fact other items need. Stop.
 
 ## What is FORBIDDEN in the output
 
