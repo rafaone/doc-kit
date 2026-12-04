@@ -11,6 +11,7 @@
 #   MAX_STALL    (default 3) — consecutive attempts without progress before giving up
 #   DOC_MODEL    (default strata/qwen3.8-flash-next-iq2_xs) — always passed to opencode;
 #                e.g. DOC_MODEL=strata/inkling-2-mini-sq-20. Only strata/ and lmstudio/ run.
+#   NOTES_MAX    (default 4000) — characters; above this, a session first shrinks NOTES.md
 #   STRATA_LOG   (default none) — path to the Strata log, e.g. /opt/Strata/strata-iq2_xs.log,
 #                when the loop runs on the Strata machine. If set, it must grow during
 #                each session, otherwise the loop stops: opencode did not talk to Strata.
@@ -22,6 +23,7 @@ ITEM_TIMEOUT="${ITEM_TIMEOUT:-45m}"
 MAX_STALL="${MAX_STALL:-3}"
 DOC_MODEL="${DOC_MODEL:-strata/qwen3.8-flash-next-iq2_xs}"
 STRATA_LOG="${STRATA_LOG:-none}"
+NOTES_MAX="${NOTES_MAX:-4000}"
 
 # Privacy guard: only a local model may receive the code.
 case "$DOC_MODEL" in
@@ -39,6 +41,7 @@ else
   AGENT=doc; STATE_DIR=docs/_doc/dev; PLAN_CMD=/doc-plan
 fi
 PLAN="$REPO/$STATE_DIR/PLAN.md"
+NOTES="$REPO/$STATE_DIR/NOTES.md"
 LOG="$REPO/$STATE_DIR/loop.log"
 
 cd "$REPO" || exit 1
@@ -68,8 +71,28 @@ Read $STATE_DIR/STATE.md, $STATE_DIR/PLAN.md and $STATE_DIR/NOTES.md first.
 If STATE.md shows an item in progress, continue from the step it names without starting over.
 When the item is done, update PLAN.md, STATE.md and NOTES.md and stop."
 
+DOCS_DIR=docs/dev; [ "$AGENT" = pre-manual ] && DOCS_DIR=docs/manual
+NOTES_PROMPT="$STATE_DIR/NOTES.md is too long: it is read by every session. Shrink it.
+1. Copy it to NOTES.md.bak in the same folder if no .bak exists yet.
+2. For each item in it, open its doc in $DOCS_DIR/. Any bug, caveat or detail from
+   NOTES.md that is missing there goes into that doc's Caveats section. Do not read source code.
+3. Rewrite NOTES.md as the title, then ONE line per item, at most 150 characters:
+   \`- <id>: <one-phrase summary> -> <doc path>\`, then a short Project-wide list.
+   It must end under 60 lines and under $NOTES_MAX characters.
+4. Do not touch PLAN.md or STATE.md. Stop."
+notes_size() { [ -f "$NOTES" ] && wc -c <"$NOTES" || echo 0; }
+notes_tries=0
+
 stall=0
 while pending; do
+  if [ "$(notes_size)" -gt "$NOTES_MAX" ] && [ "$notes_tries" -lt 2 ]; then
+    wait_server || { echo "Server did not come back. Stopping." | tee -a "$LOG"; exit 1; }
+    notes_tries=$((notes_tries + 1))
+    echo "$(date '+%F %T') NOTES.md has $(notes_size) characters, shrinking it" | tee -a "$LOG"
+    timeout "$ITEM_TIMEOUT" opencode run --model "$DOC_MODEL" --agent "$AGENT" "$NOTES_PROMPT" </dev/null >>"$LOG" 2>&1
+    echo "$(date '+%F %T') NOTES.md now has $(notes_size) characters" | tee -a "$LOG"
+    [ "$(notes_size)" -le "$NOTES_MAX" ] && notes_tries=0
+  fi
   wait_server || { echo "Server did not come back. Stopping." | tee -a "$LOG"; exit 1; }
   before=$(done_count)
   echo "$(date '+%F %T') new session (done: $before)" | tee -a "$LOG"

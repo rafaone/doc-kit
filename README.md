@@ -41,9 +41,25 @@ Check what a past session used:
 If the loop stops with "Stuck on the same item", read `STATE.md`, split the item
 into smaller pieces in `PLAN.md` and run it again.
 
-`NOTES.md` is loaded into every session. If the context is already high at the
-start of an item, check its size (`wc -c docs/_doc/dev/NOTES.md`) and cut it
-to one line per module; the details belong in the module docs.
+`NOTES.md` is loaded into every session, so it is kept to one line per item
+(under 4000 characters); the details belong in the module docs. If it grew
+too big (projects started with an older kit), run `/doc-notes` in opencode
+(`/doc-notes manual` for the pre-manual): it moves missing details into the
+module docs, rewrites NOTES.md and keeps a `NOTES.md.bak`. `doc-loop` does
+this by itself when NOTES.md passes `NOTES_MAX` (default 4000 characters).
+
+## Comparing models
+
+`strata-bench` measures the model loaded in Strata: prompt reading and writing
+speed, using made-up text (no project code). Run it once per model; results
+pile up in `~/.local/share/strata-bench.csv`.
+
+    strata-bench                              # with the model already running; 16000-token prompt
+    strata-bench 32000                        # a longer prompt
+    column -s, -t ~/.local/share/strata-bench.csv
+
+For the doc-kit, prompt reading matters most: every session reads the agent
+instructions, PLAN, NOTES and the files of the item.
 
 ## Pre-manual (user-facing, no code)
 
