@@ -5,7 +5,10 @@ agent: sec
 Write the security documentation, following the "Cycle" from your instructions.
 
 Component list (if missing, say that `doc-sec-collect` must be run first and stop):
-!`head -9 docs/sec/COMPONENTS.md 2>/dev/null || echo MISSING`
+!`[ -f docs/sec/COMPONENTS.md ] && sed '/^|/,$d' docs/sec/COMPONENTS.md | tail -n +4 || echo MISSING`
+
+Other programs and packages that ship:
+!`grep '^- .*SHA-1 ' docs/sec/COMPONENTS.md 2>/dev/null | cut -d' ' -f2 | head -40`
 
 Components per license:
 !`grep '^| ' docs/sec/COMPONENTS.md 2>/dev/null | tail -n +2 | cut -d'|' -f5 | sort | uniq -c | sort -rn | head -30`
@@ -14,13 +17,13 @@ Pipeline files (YAML found by content, whatever the file name):
 !`{ git ls-files --cached --others --exclude-standard 2>/dev/null || find . -type f -not -path './.git/*' | sed 's|^\./||'; } | grep -iE '\.ya?ml$' | xargs -r -d '\n' grep -lE '^(trigger|pr|pool|stages|jobs|steps|on):' 2>/dev/null | head -20; ls docs/_doc/sec/input/*.y*ml 2>/dev/null`
 
 Build and installer files:
-!`{ git ls-files --cached --others --exclude-standard 2>/dev/null || find . -type f -not -path './.git/*' | sed 's|^\./||'; } | grep -iE '((^|/)(pom|build[^/]*|ivy)\.xml|\.ns[ih])$' | head -40`
+!`{ git ls-files --cached --others --exclude-standard 2>/dev/null || find . -type f -not -path './.git/*' | sed 's|^\./||'; } | grep -iE '((^|/)(pom|build[^/]*|ivy)\.xml|\.ns[ih]|\.sh)$' | head -40`
 
 Bundled Java, from the `release` file of the installed product:
 !`grep -E '^(JAVA_|IMPLEMENTOR|OS_ARCH)' docs/_doc/sec/input/release 2>/dev/null | head -8`
 
 Jars and programs kept in the repository:
-!`{ git ls-files 2>/dev/null || find . -type f -not -path './.git/*' | sed 's|^\./||'; } | grep -iE '\.(jar|war|exe|dll|msi|so)$' | grep -vE '(^|/)target/' | head -60`
+!`{ git ls-files 2>/dev/null || find . -type f -not -path './.git/*' | sed 's|^\./||'; } | grep -iE '\.(jar|war|exe|dll|msi|so|deb|rpm|tgz|tar\.gz)$' | grep -vE '(^|/)target/' | head -60`
 
 Data and key files kept in the repository (never open the key files):
 !`{ git ls-files 2>/dev/null || find . -type f -not -path './.git/*' | sed 's|^\./||'; } | grep -iE '\.(db|sqlite3?|mdb|accdb|jks|keystore|p12|pfx|pem|key)$' | head -30`

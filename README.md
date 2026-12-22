@@ -100,6 +100,10 @@ Works for Maven and for Ant/legacy projects; the pipeline does not need to chang
    Maven, plus an SBOM (CycloneDX) in `docs/_doc/sec/input/bom.json`. Without
    one (Ant), it reads every `.jar` in the repository: name, version, license
    as the jar states them, and the SHA-1 to identify the unknown ones.
+   For Ant projects, also pass the finished package (`.tar.gz`, `.zip`) or the
+   folder of the frozen JDK: `doc-sec-collect . updater.tar.gz`. It is read in
+   place, archives inside archives included, so it finds libraries that are
+   not in the repository (e.g. in the Java `lib/ext`) and tells which jars ship.
    The extra files are optional; they are copied to that input folder, which
    git ignores. If the pipeline downloads the "latest" Java, pass the
    `release` file of the Java folder of the installed product: it states the

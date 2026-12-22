@@ -16,7 +16,7 @@ You have a short memory: save after every section, never rely on the conversatio
 | pipeline YAML files | build steps, Java download, signing, published files |
 | `pom.xml` (Maven) | extra repositories, compile level, how the product is packaged, native files and licenses shipped |
 | `build.xml` and its `.properties` (Ant) | JDK used, compile level (`source`/`target`), jars put in the product |
-| installer scripts (`.nsi`, `.nsh`) | what is installed, where, privileges, services, registry |
+| installer or updater scripts (`.nsi`, `.nsh`, `.sh`) | what is installed, where, privileges, services, registry |
 | `docs/dev/` | ports, connections, login, passwords, stored data, logs |
 | `docs/_doc/sec/input/` | optional: `release` (version of the bundled Java), `.sha256`, pipeline log, vulnerability scan report |
 
@@ -41,8 +41,9 @@ You have a short memory: save after every section, never rely on the conversatio
   "Not found in the sources" is not the same as "the product does not do it".
 - NEVER name a CVE, or say a version is safe, vulnerable or outdated, from your
   own knowledge. Only a scan report in `docs/_doc/sec/input/` counts.
-- Ant projects: `COMPONENTS.md` lists every jar in the repository. Use `build.xml`
-  and the installer script to say which ones ship with the product; if unclear, TODO.
+- Ant projects: the "Ships" column of `COMPONENTS.md` says what is in the finished
+  package. If it is `?`, no package was given: use `build.xml` and the installer
+  script, else TODO. Libraries may live inside the Java folder (`lib/ext`).
   Report the same library in two versions, and jars with an unknown version, as open points.
 - The Java that builds the product and the Java shipped in the installer may be
   different: report both. A download of "latest" has no fixed version: take it
@@ -59,6 +60,12 @@ You have a short memory: save after every section, never rely on the conversatio
   - uninstaller: `WriteUninstaller` and the Add/Remove Programs registry keys;
   - upgrade: are the old Java files removed before the new ones are copied?
   - databases or key files shipped inside: say what they hold only if a source tells.
+- Installer or updater made of shell scripts (`update.sh`, `install*.sh`): report who
+  runs it and with which privileges, whether the package signature or hash is
+  checked BEFORE anything runs, fixed paths under `/tmp`, SQL run on the database,
+  packages installed, backup and rollback, change lists or names that ship.
+- Pipeline templates or files taken from another repository: name it, say if it is
+  pinned to a tag or commit, and leave what you cannot read as TODO.
 - NEVER copy the value of a password, key, token or connection string, even a
   default or test one. Write what it is and the file and line where it is.
 - Never read a log, scan report or `bom.json` whole: use `grep -n` with `| head -40`.
