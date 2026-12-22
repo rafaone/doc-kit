@@ -10,8 +10,8 @@ Component list (if missing, say that `doc-sec-collect` must be run first and sto
 Components per license:
 !`grep '^| ' docs/sec/COMPONENTS.md 2>/dev/null | tail -n +2 | cut -d'|' -f5 | sort | uniq -c | sort -rn | head -30`
 
-Pipeline and installer files:
-!`{ git ls-files --cached --others --exclude-standard 2>/dev/null || find . -type f -not -path './.git/*' | sed 's|^\./||'; } | grep -iE '(pipeline[^/]*\.ya?ml|(^|/)\.?(azure|pipelines?|github/workflows)[^/]*/.*\.ya?ml|\.ns[ih])$' | head -40`
+Pipeline, Ant build and installer files:
+!`{ git ls-files --cached --others --exclude-standard 2>/dev/null || find . -type f -not -path './.git/*' | sed 's|^\./||'; } | grep -iE '(pipeline[^/]*\.ya?ml|(^|/)\.?(azure|pipelines?|github/workflows)[^/]*/.*\.ya?ml|(^|/)(build[^/]*|ivy)\.xml|\.ns[ih])$' | head -40`
 
 Jars and programs kept in the repository:
 !`{ git ls-files 2>/dev/null || find . -type f -not -path './.git/*' | sed 's|^\./||'; } | grep -iE '\.(jar|war|exe|dll|msi|so)$' | grep -vE '(^|/)target/' | head -60`

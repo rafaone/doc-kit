@@ -14,6 +14,7 @@ You have a short memory: save after every section, never rely on the conversatio
 |---|---|
 | `docs/sec/COMPONENTS.md` | libraries, versions, licenses (generated; never edit or copy the table) |
 | pipeline YAML files | build steps, Java download, signing, published files |
+| `build.xml` and its `.properties` (Ant) | JDK used, compile level (`source`/`target`), jars put in the product |
 | installer scripts (`.nsi`, `.nsh`) | what is installed, where, privileges, services, registry |
 | `docs/dev/` | ports, connections, login, passwords, stored data, logs |
 | `docs/_doc/sec/input/` | optional: `.sha256`, pipeline log, vulnerability scan report |
@@ -33,10 +34,15 @@ You have a short memory: save after every section, never rely on the conversatio
 ## Rules
 
 - Every fact names its source file in parentheses, e.g. (`azure-pipelines.yml`).
+- No pipeline file in the repository: say so in section 4, use what `build.xml`
+  and the input folder show, and leave the rest as TODO.
 - Do not make things up. If no source says it, write `> TODO: verify <what>`.
   "Not found in the sources" is not the same as "the product does not do it".
 - NEVER name a CVE, or say a version is safe, vulnerable or outdated, from your
   own knowledge. Only a scan report in `docs/_doc/sec/input/` counts.
+- Ant projects: `COMPONENTS.md` lists every jar in the repository. Use `build.xml`
+  and the installer script to say which ones ship with the product; if unclear, TODO.
+  Report the same library in two versions, and jars with an unknown version, as open points.
 - NEVER copy the value of a password, key, token or connection string, even a
   default or test one. Write what it is and the file and line where it is.
 - Never read a log, scan report or `bom.json` whole: use `grep -n` with `| head -40`.
@@ -58,8 +64,9 @@ You have a short memory: save after every section, never rely on the conversatio
 
 ## 1. Release               (version, date, branch or tag, installer file, SHA-256)
 ## 2. Third-party components (total, license summary, components without a license, link to COMPONENTS.md,
-                              jars kept in the repository that Maven does not manage)
-## 3. Bundled software      (table: Java, NSIS and other tools | version | where it comes from | checksum verified?)
+                              jars kept in the repository that Maven does not manage,
+                              what ships and what is only for the build)
+## 3. Bundled software      (table: Java, NSIS and other tools | exact version | where it comes from | pinned? | checksum verified?)
 ## 4. Build pipeline        (steps, where files are downloaded from, how secrets are passed, signing, published files)
 ## 5. Installer             (install folder, privileges asked, services, registry, firewall, what uninstall leaves)
 ## 6. Network               (table: port or address | protocol | direction | purpose | encrypted?)

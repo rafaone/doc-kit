@@ -93,12 +93,16 @@ the checker is clean. Run it after the developer docs exist, since it reads them
 One document, `docs/sec/README.md`: components and licenses, bundled Java and
 NSIS, pipeline, installer, network, access, data. It reads the pipeline YAML,
 the `.nsi` scripts and `docs/dev/`, so run it after the developer docs exist.
-Maven projects only; the pipeline does not need to change.
+Works for Maven and for Ant/legacy projects; the pipeline does not need to change.
 
 1. In the repository: `doc-sec-collect . [installer.sha256] [pipeline.log] [scan report]`
-   Asks Maven for the component list and writes `docs/sec/COMPONENTS.md`, plus
-   an SBOM (CycloneDX) in `docs/_doc/sec/input/bom.json`. The extra files are
-   optional; they are copied to that input folder, which git ignores.
+   Writes `docs/sec/COMPONENTS.md`. With a root `pom.xml` the list comes from
+   Maven, plus an SBOM (CycloneDX) in `docs/_doc/sec/input/bom.json`. Without
+   one (Ant), it reads every `.jar` in the repository: name, version, license
+   as the jar states them, and the SHA-1 to identify the unknown ones.
+   The extra files are optional; they are copied to that input folder, which
+   git ignores. The pipeline log is only worth it when neither the YAML nor
+   `build.xml` tells the exact Java version.
 2. In opencode: `/doc-sec`. If the session stops halfway, run it again: it
    continues with the sections marked `(pending)`.
 3. Read it yourself and settle the `TODO: verify` lines.
