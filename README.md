@@ -95,7 +95,7 @@ NSIS, pipeline, installer, network, access, data. It reads the pipeline YAML,
 the `.nsi` scripts and `docs/dev/`, so run it after the developer docs exist.
 Works for Maven and for Ant/legacy projects; the pipeline does not need to change.
 
-1. In the repository: `doc-sec-collect . [installer.sha256] [pipeline.log] [scan report]`
+1. In the repository: `doc-sec-collect . [installer.exe] [installer.sha256] [logs.zip] [scan report]`
    Writes `docs/sec/COMPONENTS.md`. With a root `pom.xml` the list comes from
    Maven, plus an SBOM (CycloneDX) in `docs/_doc/sec/input/bom.json`. Without
    one (Ant), it reads every `.jar` in the repository: name, version, license
@@ -104,8 +104,12 @@ Works for Maven and for Ant/legacy projects; the pipeline does not need to chang
    folder of the frozen JDK: `doc-sec-collect . updater.tar.gz`. It is read in
    place, archives inside archives included, so it finds libraries that are
    not in the repository (e.g. in the Java `lib/ext`) and tells which jars ship.
+   Pass the installer `.exe` and the zip of "Download logs" as they come from
+   Azure (artifact zips too). The `.exe` is opened with `7z`, never run: SHA-256
+   checked against the published one, signed or not, files, exact Java version.
+   From the logs it picks tool versions, downloads, signing and warnings.
    The extra files are optional; they are copied to that input folder, which
-   git ignores. If the pipeline downloads the "latest" Java, pass the
+   git ignores. Without the `.exe`, if the pipeline downloads the "latest" Java, pass the
    `release` file of the Java folder of the installed product: it states the
    exact version that shipped, which the pipeline log may not.
 2. In opencode: `/doc-sec`. If the session stops halfway, run it again: it

@@ -22,6 +22,12 @@ Build and installer files:
 Bundled Java, from the `release` file of the installed product:
 !`grep -E '^(JAVA_|IMPLEMENTOR|OS_ARCH)' docs/_doc/sec/input/release 2>/dev/null | head -8`
 
+Facts read from the finished installer:
+!`head -c 5000 docs/_doc/sec/input/installer.txt 2>/dev/null`
+
+Facts picked from the pipeline logs (more in docs/_doc/sec/input/log-facts.txt and logs/):
+!`head -c 7000 docs/_doc/sec/input/log-facts.txt 2>/dev/null`
+
 Jars and programs kept in the repository:
 !`{ git ls-files 2>/dev/null || find . -type f -not -path './.git/*' | sed 's|^\./||'; } | grep -iE '\.(jar|war|exe|dll|msi|so|deb|rpm|tgz|tar\.gz)$' | grep -vE '(^|/)target/' | head -60`
 

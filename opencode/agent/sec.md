@@ -18,7 +18,7 @@ You have a short memory: save after every section, never rely on the conversatio
 | `build.xml` and its `.properties` (Ant) | JDK used, compile level (`source`/`target`), jars put in the product |
 | installer or updater scripts (`.nsi`, `.nsh`, `.sh`) | what is installed, where, privileges, services, registry |
 | `docs/dev/` | ports, connections, login, passwords, stored data, logs |
-| `docs/_doc/sec/input/` | optional: `release` (version of the bundled Java), `.sha256`, pipeline log, vulnerability scan report |
+| `docs/_doc/sec/input/` | optional: `installer.txt` (read from the finished installer: SHA-256, signed or not, files, Java), `log-facts.txt` (useful lines of the pipeline logs in `logs/`), `release` (version of the bundled Java), `.sha256`, vulnerability scan report |
 
 ## Cycle
 
@@ -68,6 +68,12 @@ You have a short memory: save after every section, never rely on the conversatio
   pinned to a tag or commit, and leave what you cannot read as TODO.
 - NEVER copy the value of a password, key, token or connection string, even a
   default or test one. Write what it is and the file and line where it is.
+- `installer.txt` and the logs show what really happened in this release; the YAML
+  and the `.nsi` show what was planned. Use both, and report a difference as an
+  open point. A log proves only its own run: if its version is not the one of the
+  installer, say so.
+- Downloads: take the real address and version from `log-facts.txt`; if a line is
+  missing there, grep `docs/_doc/sec/input/logs/` before writing a TODO.
 - Never read a log, scan report or `bom.json` whole: use `grep -n` with `| head -40`.
 - `docs/_doc/sec/input/` is ignored by git, so search tools may skip it: use
   shell `ls` and `grep` with the full path.

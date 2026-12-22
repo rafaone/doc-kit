@@ -5,10 +5,14 @@ Usage: doc-sec-collect [repo] [file ...]
   repo    repository folder (default: current folder). With a root pom.xml the
           list comes from Maven; without one (Ant, legacy) from the .jar files
           in the folder, reading what each jar says about itself
-  file    optional extras, copied to docs/_doc/sec/input/: the .sha256 of the
-          installer, the `release` file of the Java folder of the installed
-          product (it states the exact Java version), the pipeline YAML when
-          it is not in the repository, a pipeline log, a vulnerability scan report
+  file    optional extras, in any order:
+          - the installer .exe, as is or in the zip Azure gives for an artifact.
+            It is opened with 7z, never run or installed: gives its SHA-256,
+            whether it is signed, the files it ships and the exact Java version
+          - the pipeline logs: the zip of "Download logs" in Azure, or .txt/.log
+          - the .sha256 (or .txt) of the installer; it is compared with the .exe
+          - the pipeline YAML when it is not in the repository, a vulnerability
+            scan report, the `release` file of the bundled Java
 
 Projects without Maven also take, among the extras, what ships to the customer:
 the finished package (.tar.gz, .tgz, .tar, .zip) or a folder, such as the
@@ -19,6 +23,8 @@ the ones added to the lib/ext folder of the Java, and says which jars ship.
 Writes:
   docs/sec/COMPONENTS.md        table of libraries, versions and licenses
   docs/_doc/sec/input/bom.json  the same list as a CycloneDX SBOM (Maven only)
+  docs/_doc/sec/input/installer.txt  facts read from the .exe
+  docs/_doc/sec/input/log-facts.txt  the useful lines of the logs (in input/logs/)
 The input folder is ignored by git: logs may contain secrets.
 
 Maven downloads the CycloneDX plugin the first time (needs internet or a
@@ -34,6 +40,7 @@ import shutil
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
 import xml.etree.ElementTree as ET
 import zipfile
@@ -51,16 +58,171 @@ for f in extras:
     if not f.exists():
         sys.exit(f"not found: {f}")
 ARCHIVES = (".tar.gz", ".tgz", ".tar", ".zip")
+tmp = tempfile.TemporaryDirectory(prefix="doc-sec-")
+PLAIN = (".exe", ".txt", ".log", ".yml", ".yaml", ".sha256")
+
+
+def unwrap(f):
+    """Files of a zip downloaded from Azure (logs or an artifact); None when it is something else."""
+    if not f.name.lower().endswith(".zip"):
+        return None
+    try:
+        with zipfile.ZipFile(f) as z:
+            names = [n for n in z.namelist() if not n.endswith("/")]
+            if not names or not all(n.lower().endswith(PLAIN) for n in names):
+                return None
+            folder = Path(tempfile.mkdtemp(dir=tmp.name))
+            found = []
+            for n in names:                         # flat names: "Job/3_Build.txt" -> "Job__3_Build.txt"
+                target = folder / re.sub(r"[/\\]+", "__", n).lstrip(".")
+                if n.lower().endswith(".exe") or "sha256" in n.lower():
+                    target = folder / re.split(r"[/\\]", n)[-1]
+                target.write_bytes(z.read(n))
+                found.append(target)
+            return found
+    except zipfile.BadZipFile:
+        sys.exit(f"{f.name} is not a valid zip, download it again")
+
+
+extras = [g for f in extras for g in (unwrap(f) or [f])]
 packages = [f for f in extras if f.is_dir() or f.name.lower().endswith(ARCHIVES)]
 extras = [f for f in extras if f not in packages]
 
 inp = repo / "docs/_doc/sec/input"
 inp.mkdir(parents=True, exist_ok=True)
 (inp / ".gitignore").write_text("*\n")
+
+
+def text_of(f):
+    data = f.read_bytes()
+    return data.decode("utf-16" if data[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig", "replace")
+
+
+def is_hash(f):
+    return "sha256" in f.name.lower() or (f.stat().st_size < 1000 and re.search(r"\b[0-9a-fA-F]{64}\b", text_of(f)))
+
+
+installers = [f for f in extras if f.suffix.lower() == ".exe"]
+hashes = [f for f in extras if f.suffix.lower() in (".txt", ".sha256") and is_hash(f)]
+logs = [f for f in extras if f.suffix.lower() in (".txt", ".log") and f not in hashes
+        and not re.search(r"scan|trivy|grype|vuln|report", f.name, re.I)]
 for f in extras:
-    if f.parent != inp:
+    if f not in installers and f not in logs and f.parent != inp:
         shutil.copy(f, inp / f.name)
         print(f"copied {f.name}")
+
+# --- pipeline logs -----------------------------------------------------------
+FACTS = {
+    "Tools and versions": r"(java|openjdk) version|runtime environment|java_home|apache maven \d|apache ant|makensis v|"
+                          r"nsis.{0,20}\d\.\d|^\s*(image|version|runner image|operating system):",
+    "Downloads": r"https?://|\bsaved \[",
+    "Signing and hashes": r"signtool|jarsigner|authenticode|code ?sign|sha-?256",
+    "Warnings and errors": r"##\[(warning|error)\]|^\s*\[?(warning|error)\b",
+}
+
+
+def clean(line):
+    line = re.sub(r"\x1b\[[0-9;]*m", "", line)
+    line = re.sub(r"^\ufeff?\d{4}-\d\d-\d\dT[\d:.]+Z ?", "", line)       # Azure time stamp
+    line = re.sub(r"(https?://)[^/\s@]+@", r"\1***@", line)             # user in the address
+    line = re.sub(r"(https?://[^\s?\"']+)\?[^\s\"']*", r"\1?...", line)  # signed addresses
+    line = re.sub(r"(?i)((?:password|passwd|pwd|secret|token|api[-_]?key|storepass|keypass)\w*[\"']?\s*[=:]\s*|-(?:storepass|keypass)\s+)\S+", r"\1***", line)
+    line = re.sub(r"(?i)(authorization:\s*|bearer\s+|basic\s+(?=[\w+/=]{16})).*", r"\1***", line)
+    return line.strip()[:300]
+
+
+def read_logs():
+    folder = inp / "logs"
+    texts = [(f.name, text_of(f)) for f in logs]    # read first: they may be the ones already there
+    shutil.rmtree(folder, ignore_errors=True)       # never mix the logs of two releases
+    folder.mkdir()
+    for name, text in texts:
+        (folder / name).write_text(text, encoding="utf-8")
+    seen, repos, facts = set(), {}, {k: [] for k in FACTS}
+    # files of one step ("Job__3_Build.txt") first: they tell the step, the log of the whole job repeats them
+    for name, text in sorted(texts, key=lambda t: ("__" not in t[0], t[0])):
+        for line in map(clean, text.splitlines()):
+            m = re.search(r"Download(ing|ed) from (\S+): ((https?://[^/\s]+)\S*)", line)
+            if m:
+                if m[1] == "ed":
+                    repos.setdefault((m[2], m[4]), set()).add(m[3])
+                continue
+            kind = next((k for k, rx in FACTS.items() if re.search(rx, line, re.I)), None)
+            if kind and line not in seen:
+                seen.add(line)
+                facts[kind].append(f"{name}: {line}")
+    lines = [f"Lines picked from {len(texts)} log files in docs/_doc/sec/input/logs/ (grep there for the rest)"]
+    if repos:
+        lines += ["", "## Maven repositories used (files downloaded)"]
+        lines += [f"{k} {host}: {len(n)}" for (k, host), n in sorted(repos.items())]
+    for kind, found in facts.items():
+        lines += ["", f"## {kind} ({len(found)})", *found[:25]]
+        if len(found) > 25:
+            lines.append(f"... {len(found) - 25} more, use grep")
+    (inp / "log-facts.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"logs: {len(texts)} files, {sum(map(len, facts.values()))} useful lines in log-facts.txt")
+
+
+# --- installer ---------------------------------------------------------------
+def is_signed(data):
+    """True when the .exe carries an Authenticode signature (it does not say that it is valid)."""
+    try:
+        opt = int.from_bytes(data[60:64], "little") + 24
+        if data[opt - 24:opt - 20] != b"PE\0\0":
+            return None
+        table = opt + (112 if data[opt:opt + 2] == b"\x0b\x02" else 96) + 4 * 8
+        return int.from_bytes(data[table + 4:table + 8], "little") > 0
+    except IndexError:
+        return None
+
+
+def read_installers():
+    tool = next((t for t in ("7z", "7zz", "7za") if shutil.which(t)), None)
+    expected = {h.lower(): f.name for f in hashes for h in re.findall(r"\b[0-9a-fA-F]{64}\b", text_of(f))}
+    lines = []
+    (inp / "release").unlink(missing_ok=True) if not any(f.name == "release" for f in extras) else None
+    for exe in installers:
+        data = exe.read_bytes()
+        sha = hashlib.sha256(data).hexdigest()
+        signed = {True: "yes, a signature is present (validity not checked)", False: "NO", None: "unknown"}[is_signed(data)]
+        match = "no hash file given" if not expected else f"matches {expected[sha]}" if sha in expected else "DOES NOT MATCH the hash file given"
+        lines += [f"# {exe.name}", f"Size: {len(data)} bytes", f"SHA-256: {sha}", f"Published hash: {match}", f"Signed: {signed}"]
+        print(f"{exe.name}: signed: {signed}; hash: {match}")
+        if not tool:
+            lines.append("Content: not read, 7z is not installed")
+            print("WARNING: 7z not found (sudo apt install 7zip), the content of the installer was not read")
+            continue
+        folder = Path(tempfile.mkdtemp(dir=tmp.name)) / exe.stem
+        listing = subprocess.run([tool, "l", "-slt", str(exe)], capture_output=True, text=True, errors="replace", stdin=subprocess.DEVNULL).stdout
+        code = subprocess.run([tool, "x", "-y", f"-o{folder}", str(exe)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL).returncode
+        files = sorted(f for f in folder.rglob("*") if f.is_file() and not f.is_symlink()) if folder.is_dir() else []
+        kind = re.search(r"^SubType = (.+)$", listing, re.M) or re.search(r"^Type = (.+)$", listing, re.M)
+        lines.append(f"Installer type, as 7z sees it: {kind.group(1) if kind else 'unknown'}")
+        if code:
+            lines.append("WARNING: 7z reported errors, the list below may be incomplete")
+            print(f"WARNING: 7z could not read {exe.name} completely")
+        javas = [f for f in files if f.name == "release" and "JAVA_VERSION" in text_of(f)]
+        for f in javas:
+            info = re.findall(r"^((?:JAVA_|IMPLEMENTOR|OS_ARCH)\w*=.*)$", text_of(f), re.M)
+            lines.append(f"Bundled Java in {f.parent.relative_to(folder)}: {', '.join(info)}")
+        if len(javas) == 1:
+            shutil.copy(javas[0], inp / "release")
+        in_java = [f.parent for f in javas]
+        own = [f for f in files if not any(j in f.parents for j in in_java)]
+        lines += [f"Files: {len(files)}, {len(own)} outside the Java folder:"]
+        lines += [f"  {f.relative_to(folder)} ({f.stat().st_size} bytes)" for f in own[:150]]
+        if len(own) > 150:
+            lines.append(f"  ... {len(own) - 150} more")
+        print(f"{exe.name}: {len(files)} files read, bundled Java: {'found' if javas else 'not found'}")
+        if files:
+            packages.append(folder)                 # projects without Maven: its jars are the ones that ship
+    (inp / "installer.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+if logs:
+    read_logs()
+if installers:
+    read_installers()
 
 out = repo / "docs/sec/COMPONENTS.md"
 
@@ -225,7 +387,7 @@ if not (repo / "pom.xml").is_file():
     print("no root pom.xml: reading the .jar files")
     from_jars()
     sys.exit()
-if packages:
+if any(tmp.name not in str(p) for p in packages):
     print("Maven project: packages and folders are ignored, the list comes from Maven")
 
 # --- Maven -------------------------------------------------------------------
