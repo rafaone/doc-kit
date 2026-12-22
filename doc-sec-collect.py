@@ -113,12 +113,23 @@ for f in extras:
 
 # --- pipeline logs -----------------------------------------------------------
 FACTS = {
+    "What was built": r"^HEAD is now at|Starting: Checkout|^Command line defined|^Output: |^\[INFO\] Building |BUILD (SUCCESS|FAILURE)|"
+                      r"Tests run: \d+, Failures: \d+, Errors: \d+, Skipped: \d+$|^Associated artifact|in the shaded jar",
+    "Dependency or vulnerability scan": r"Dependency.Scanning (tool )?(v\S+ )?has|Submitted \d+ registrations|Total +│|"
+                      r"vulnerability processing status|View alerts|/alerts\?|\b(trivy|grype|snyk|owasp dependency)",
+    "SQL that writes login, user or key data": r"\binsert\s+into\s+\S*(login|user|passw|cred|key|token)",
     "Tools and versions": r"(java|openjdk) version|runtime environment|java_home|apache maven \d|apache ant|makensis v|"
                           r"nsis.{0,20}\d\.\d|^\s*(image|version|runner image|operating system):",
     "Downloads": r"https?://|\bsaved \[",
     "Signing and hashes": r"signtool|jarsigner|authenticode|code ?sign|sha-?256",
+    "Other steps": r"^(Use preinstalled|Downloading (?!task|from)|JRE installed)",
     "Warnings and errors": r"##\[(warning|error)\]|^\s*\[?(warning|error)\b",
 }
+
+# lines of the Azure task headers, git and tool banners that only look like facts
+NOISE = re.compile(r"^(Help|Description|Author|Task|Version) {2,}:|^##\[command\]|^From https?://|^ *\((JAVA|JRE)_HOME|"
+                   r"^(java version:|remote:)|Starting: Print|Finishing:|Included Software|Image Release|"
+                   r"^\[WARNING\]\s*(\^|\*|@|- META-INF|$)|is being set to")
 
 
 def clean(line):
@@ -128,6 +139,7 @@ def clean(line):
     line = re.sub(r"(https?://[^\s?\"']+)\?[^\s\"']*", r"\1?...", line)  # signed addresses
     line = re.sub(r"(?i)((?:password|passwd|pwd|secret|token|api[-_]?key|storepass|keypass)\w*[\"']?\s*[=:]\s*|-(?:storepass|keypass)\s+)\S+", r"\1***", line)
     line = re.sub(r"(?i)(authorization:\s*|bearer\s+|basic\s+(?=[\w+/=]{16})).*", r"\1***", line)
+    line = re.sub(r"(?i)(\binsert\s+into\b.*?\bvalues\b).*", r"\1 (***)", line)
     return line.strip()[:300]
 
 
@@ -138,23 +150,33 @@ def read_logs():
     folder.mkdir()
     for name, text in texts:
         (folder / name).write_text(text, encoding="utf-8")
-    seen, repos, facts = set(), {}, {k: [] for k in FACTS}
+    seen, repos, asked, facts = set(), {}, {}, {k: [] for k in FACTS}
     # files of one step ("Job__3_Build.txt") first: they tell the step, the log of the whole job repeats them
     for name, text in sorted(texts, key=lambda t: ("__" not in t[0], t[0])):
+        step = name
         for line in map(clean, text.splitlines()):
+            if line.startswith("##[section]Starting: "):
+                step = line.split(": ", 1)[1]
+            if NOISE.search(line):
+                continue
             m = re.search(r"Download(ing|ed) from (\S+): ((https?://[^/\s]+)\S*)", line)
             if m:
-                if m[1] == "ed":
-                    repos.setdefault((m[2], m[4]), set()).add(m[3])
+                (repos if m[1] == "ed" else asked).setdefault((m[2], m[4]), set()).add(m[3])
                 continue
             kind = next((k for k, rx in FACTS.items() if re.search(rx, line, re.I)), None)
             if kind and line not in seen:
                 seen.add(line)
-                facts[kind].append(f"{name}: {line}")
+                facts[kind].append(f"{step}: {line}")
     lines = [f"Lines picked from {len(texts)} log files in docs/_doc/sec/input/logs/ (grep there for the rest)"]
-    if repos:
-        lines += ["", "## Maven repositories used (files downloaded)"]
-        lines += [f"{k} {host}: {len(n)}" for (k, host), n in sorted(repos.items())]
+    if repos or asked:
+        lines += ["", "## Maven repositories (0 served = asked first or as a fallback, had nothing)"]
+        lines += [f"{k[0]} {k[1]}: asked for {len(asked.get(k, repos.get(k, ())))} files, served {len(repos.get(k, ()))}"
+                  for k in sorted(repos.keys() | asked.keys())]
+    shaded = [f for f in facts["What was built"] if "in the shaded jar" in f]
+    if shaded:
+        facts["What was built"] = [f for f in facts["What was built"] if f not in shaded]
+        names = sorted({f.split("Including ")[1].split(" in the")[0] for f in shaded})
+        lines += ["", f"## Libraries packed inside the product jar ({len(names)})", *names]
     for kind, found in facts.items():
         lines += ["", f"## {kind} ({len(found)})", *found[:25]]
         if len(found) > 25:

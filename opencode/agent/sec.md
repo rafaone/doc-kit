@@ -74,6 +74,15 @@ You have a short memory: save after every section, never rely on the conversatio
   installer, say so.
 - Downloads: take the real address and version from `log-facts.txt`; if a line is
   missing there, grep `docs/_doc/sec/input/logs/` before writing a TODO.
+- What the log may show, and what to do with it:
+  - branch and commit: use them in section 1, and describe the pipeline file of that
+    branch (a repository may have one for homolog and one for production);
+  - a dependency scan step that ran: name the tool and the number of components in
+    section 9, and write `> TODO: verify the alerts` with the address of the page. The log
+    says the scan ran, never that there were no alerts;
+  - a Maven repository that was asked and served 0 files: open point, remove it if not needed;
+  - SQL that writes login or key data: a default credential may ship to every customer
+    and be readable in the log. Open point, without the value.
 - Never read a log, scan report or `bom.json` whole: use `grep -n` with `| head -40`.
 - `docs/_doc/sec/input/` is ignored by git, so search tools may skip it: use
   shell `ls` and `grep` with the full path.
