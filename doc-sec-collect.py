@@ -6,7 +6,9 @@ Usage: doc-sec-collect [repo] [file ...]
           list comes from Maven; without one (Ant, legacy) from the .jar files
           in the folder, reading what each jar says about itself
   file    optional extras, copied to docs/_doc/sec/input/: the .sha256 of the
-          installer, a pipeline log, a vulnerability scan report
+          installer, the `release` file of the Java folder of the installed
+          product (it states the exact Java version), the pipeline YAML when
+          it is not in the repository, a pipeline log, a vulnerability scan report
 
 Writes:
   docs/sec/COMPONENTS.md        table of libraries, versions and licenses

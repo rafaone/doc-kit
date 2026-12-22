@@ -14,10 +14,11 @@ You have a short memory: save after every section, never rely on the conversatio
 |---|---|
 | `docs/sec/COMPONENTS.md` | libraries, versions, licenses (generated; never edit or copy the table) |
 | pipeline YAML files | build steps, Java download, signing, published files |
+| `pom.xml` (Maven) | extra repositories, compile level, how the product is packaged, native files and licenses shipped |
 | `build.xml` and its `.properties` (Ant) | JDK used, compile level (`source`/`target`), jars put in the product |
 | installer scripts (`.nsi`, `.nsh`) | what is installed, where, privileges, services, registry |
 | `docs/dev/` | ports, connections, login, passwords, stored data, logs |
-| `docs/_doc/sec/input/` | optional: `.sha256`, pipeline log, vulnerability scan report |
+| `docs/_doc/sec/input/` | optional: `release` (version of the bundled Java), `.sha256`, pipeline log, vulnerability scan report |
 
 ## Cycle
 
@@ -43,6 +44,13 @@ You have a short memory: save after every section, never rely on the conversatio
 - Ant projects: `COMPONENTS.md` lists every jar in the repository. Use `build.xml`
   and the installer script to say which ones ship with the product; if unclear, TODO.
   Report the same library in two versions, and jars with an unknown version, as open points.
+- The Java that builds the product and the Java shipped in the installer may be
+  different: report both. A download of "latest" has no fixed version: take it
+  from the `release` input file, else TODO. `java -version` in a pipeline log is
+  the build one unless the step says otherwise.
+- Open points to look for in the pipeline and installer: downloads without a
+  checksum, "latest" versions, unsigned installer, a hash published only beside
+  the file it checks, steps that touch a database, secrets written in the files.
 - NEVER copy the value of a password, key, token or connection string, even a
   default or test one. Write what it is and the file and line where it is.
 - Never read a log, scan report or `bom.json` whole: use `grep -n` with `| head -40`.

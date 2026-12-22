@@ -10,8 +10,14 @@ Component list (if missing, say that `doc-sec-collect` must be run first and sto
 Components per license:
 !`grep '^| ' docs/sec/COMPONENTS.md 2>/dev/null | tail -n +2 | cut -d'|' -f5 | sort | uniq -c | sort -rn | head -30`
 
-Pipeline, Ant build and installer files:
-!`{ git ls-files --cached --others --exclude-standard 2>/dev/null || find . -type f -not -path './.git/*' | sed 's|^\./||'; } | grep -iE '(pipeline[^/]*\.ya?ml|(^|/)\.?(azure|pipelines?|github/workflows)[^/]*/.*\.ya?ml|(^|/)(build[^/]*|ivy)\.xml|\.ns[ih])$' | head -40`
+Pipeline files (YAML found by content, whatever the file name):
+!`{ git ls-files --cached --others --exclude-standard 2>/dev/null || find . -type f -not -path './.git/*' | sed 's|^\./||'; } | grep -iE '\.ya?ml$' | xargs -r -d '\n' grep -lE '^(trigger|pr|pool|stages|jobs|steps|on):' 2>/dev/null | head -20; ls docs/_doc/sec/input/*.y*ml 2>/dev/null`
+
+Build and installer files:
+!`{ git ls-files --cached --others --exclude-standard 2>/dev/null || find . -type f -not -path './.git/*' | sed 's|^\./||'; } | grep -iE '((^|/)(pom|build[^/]*|ivy)\.xml|\.ns[ih])$' | head -40`
+
+Bundled Java, from the `release` file of the installed product:
+!`grep -E '^(JAVA_|IMPLEMENTOR|OS_ARCH)' docs/_doc/sec/input/release 2>/dev/null | head -8`
 
 Jars and programs kept in the repository:
 !`{ git ls-files 2>/dev/null || find . -type f -not -path './.git/*' | sed 's|^\./||'; } | grep -iE '\.(jar|war|exe|dll|msi|so)$' | grep -vE '(^|/)target/' | head -60`

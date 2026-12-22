@@ -101,8 +101,9 @@ Works for Maven and for Ant/legacy projects; the pipeline does not need to chang
    one (Ant), it reads every `.jar` in the repository: name, version, license
    as the jar states them, and the SHA-1 to identify the unknown ones.
    The extra files are optional; they are copied to that input folder, which
-   git ignores. The pipeline log is only worth it when neither the YAML nor
-   `build.xml` tells the exact Java version.
+   git ignores. If the pipeline downloads the "latest" Java, pass the
+   `release` file of the Java folder of the installed product: it states the
+   exact version that shipped, which the pipeline log may not.
 2. In opencode: `/doc-sec`. If the session stops halfway, run it again: it
    continues with the sections marked `(pending)`.
 3. Read it yourself and settle the `TODO: verify` lines.
