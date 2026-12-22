@@ -51,6 +51,14 @@ You have a short memory: save after every section, never rely on the conversatio
 - Open points to look for in the pipeline and installer: downloads without a
   checksum, "latest" versions, unsigned installer, a hash published only beside
   the file it checks, steps that touch a database, secrets written in the files.
+- Installer checks, one by one (missing ones are open points):
+  - install folder: outside `Program Files`, ordinary users may be able to replace the program files;
+  - `RequestExecutionLevel`: declared? which one?
+  - data files (`.db`, `.ini`, config) installed with `File` and no `SetOverwrite off`
+    or `IfFileExists`: an upgrade in the same folder overwrites the customer's data;
+  - uninstaller: `WriteUninstaller` and the Add/Remove Programs registry keys;
+  - upgrade: are the old Java files removed before the new ones are copied?
+  - databases or key files shipped inside: say what they hold only if a source tells.
 - NEVER copy the value of a password, key, token or connection string, even a
   default or test one. Write what it is and the file and line where it is.
 - Never read a log, scan report or `bom.json` whole: use `grep -n` with `| head -40`.

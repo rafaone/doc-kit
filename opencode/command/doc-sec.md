@@ -22,6 +22,9 @@ Bundled Java, from the `release` file of the installed product:
 Jars and programs kept in the repository:
 !`{ git ls-files 2>/dev/null || find . -type f -not -path './.git/*' | sed 's|^\./||'; } | grep -iE '\.(jar|war|exe|dll|msi|so)$' | grep -vE '(^|/)target/' | head -60`
 
+Data and key files kept in the repository (never open the key files):
+!`{ git ls-files 2>/dev/null || find . -type f -not -path './.git/*' | sed 's|^\./||'; } | grep -iE '\.(db|sqlite3?|mdb|accdb|jks|keystore|p12|pfx|pem|key)$' | head -30`
+
 Extra input files:
 !`ls -l docs/_doc/sec/input/ 2>/dev/null | tail -n +2`
 
