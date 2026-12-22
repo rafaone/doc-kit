@@ -113,8 +113,27 @@ Works for Maven and for Ant/legacy projects; the pipeline does not need to chang
    `release` file of the Java folder of the installed product: it states the
    exact version that shipped, which the pipeline log may not.
 2. In opencode: `/doc-sec`. If the session stops halfway, run it again: it
-   continues with the sections marked `(pending)`.
-3. Read it yourself and settle the `TODO: verify` lines.
+   continues with the sections marked `(pending)`. At the end it keeps a copy of
+   the version in `docs/sec/<version>/` (`security_report.md` and `COMPONENTS.md`).
+3. Read it yourself and settle the `TODO: verify` lines. Edit `docs/sec/README.md`,
+   not the copy, then run `/doc-sec` again or copy the file over by hand.
+
+Example with the Azure log, the installer and its SHA-256, all from the same
+pipeline run and with the repository on the branch and commit of that run:
+
+    cd ~/workspace/MyProject                    # terminal, where pom.xml is
+    doc-sec-collect . ~/Downloads/azure-log.txt \
+                      ~/Downloads/setup_MyProject_1.2.exe \
+                      ~/Downloads/MyProject-sha256-1.2.txt
+    opencode                                    # then type /doc-sec
+
+The order of the files does not matter, and the zips Azure gives work too. The
+output should say `hash: matches ...` and `bundled Java: found`.
+
+    docs/sec/README.md                 current report
+    docs/sec/COMPONENTS.md             current list of libraries
+    docs/sec/1.2/security_report.md    the report of version 1.2
+    docs/sec/1.2/COMPONENTS.md         its list of libraries
 
 Known vulnerabilities are only listed from a scan report you provide; the model
 is told never to name one from memory. The document lists weak points: review it

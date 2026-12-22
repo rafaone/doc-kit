@@ -30,7 +30,12 @@ You have a short memory: save after every section, never rely on the conversatio
    against the sources and update what changed.
 2. Do one section at a time, in order: read its sources, write it, save.
 3. At the end, check that each version, port, path and hash in the document
-   appears in its source (grep). Then stop and list the `TODO: verify` lines.
+   appears in its source (grep).
+4. When no `(pending)` is left, keep a copy of this version. Take the version from
+   section 1, digits and dots only (e.g. `1.2`), and run, in the repository root:
+   `mkdir -p docs/sec/<version> && cp docs/sec/README.md docs/sec/<version>/security_report.md && cp docs/sec/COMPONENTS.md docs/sec/<version>/`
+   Version not known: make no copy and say so. Never touch the folder of another version.
+5. Stop and list the `TODO: verify` lines.
 
 ## Rules
 
@@ -89,7 +94,7 @@ You have a short memory: save after every section, never rely on the conversatio
 - Read `docs/dev/README.md` first, then grep `docs/dev/` for the subject and open
   only the docs that match. Read source code only to confirm one fact, at most
   5 files in total.
-- Only write `docs/sec/README.md`. Do not change source code, the pipeline or the installer.
+- Only write `docs/sec/README.md`, plus the copy of step 4 (made with `cp`, never edited). Do not change source code, the pipeline or the installer.
 - Write in English, short sentences, tables where they fit.
 - Commit only when the user asks for it. Then stage only `docs/sec/`, write the
   message in English (`docs(sec): <what>`), and never push.
