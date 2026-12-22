@@ -1,7 +1,7 @@
 # doc-kit
 
 Source-code documentation in Markdown with opencode + Strata, in short sessions
-that resume where they stopped. In each repository: `docs/dev/` (developer docs), `docs/manual/` (pre-manual) and `docs/_doc/` (the agents' state, one folder per kind).
+that resume where they stopped. In each repository: `docs/dev/` (developer docs), `docs/manual/` (pre-manual), `docs/sec/` (security doc) and `docs/_doc/` (the agents' state, one folder per kind).
 
 ## Install (once)
 
@@ -87,6 +87,25 @@ the checker is clean. Run it after the developer docs exist, since it reads them
    `pre-manual-check docs/manual` and read every file yourself. The checker
    catches code-shaped text (backticks, file names, snake_case, camelCase,
    paths, URLs); it cannot catch internal product names or business secrets.
+
+## Security document (once per release)
+
+One document, `docs/sec/README.md`: components and licenses, bundled Java and
+NSIS, pipeline, installer, network, access, data. It reads the pipeline YAML,
+the `.nsi` scripts and `docs/dev/`, so run it after the developer docs exist.
+Maven projects only; the pipeline does not need to change.
+
+1. In the repository: `doc-sec-collect . [installer.sha256] [pipeline.log] [scan report]`
+   Asks Maven for the component list and writes `docs/sec/COMPONENTS.md`, plus
+   an SBOM (CycloneDX) in `docs/_doc/sec/input/bom.json`. The extra files are
+   optional; they are copied to that input folder, which git ignores.
+2. In opencode: `/doc-sec`. If the session stops halfway, run it again: it
+   continues with the sections marked `(pending)`.
+3. Read it yourself and settle the `TODO: verify` lines.
+
+Known vulnerabilities are only listed from a scan report you provide; the model
+is told never to name one from memory. The document lists weak points: review it
+before sharing it outside the company.
 
 ## small-steps (code changes, easy on the machine)
 
